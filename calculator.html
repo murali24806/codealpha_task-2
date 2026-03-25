@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dual Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06060e;--surface:#0e0e1c;--card:#12121f;--border:#1e1e30;--border2:#28283e;
+  --text:#e4e4f0;--muted:#55556a;--muted2:#9898b0;
+  --sci:#00d4a8;--sci2:#00a884;--sci-glow:rgba(0,212,168,0.12);
+  --std:#ff6b35;--std2:#e55520;--std-glow:rgba(255,107,53,0.12);
+  --font-mono:'DM Mono',monospace;--font-ui:'Syne',sans-serif;--r:16px;--r-sm:10px;
+}
+body{font-family:var(--font-ui);background:var(--bg);min-height:100vh;color:var(--text);overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(255,255,255,.022)1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022)1px,transparent 1px);
+  background-size:44px 44px}
+
+/* LANDING */
+#landing{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 1.5rem 3rem;transition:opacity .3s,transform .3s}
+#landing.hide{opacity:0;pointer-events:none;transform:scale(.97)}
+.hero{text-align:center;margin-bottom:3.5rem}
+.hero-badge{display:inline-block;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted);border:1px solid var(--border2);padding:5px 14px;border-radius:20px;margin-bottom:1.2rem;font-family:var(--font-mono)}
+.hero h1{font-size:clamp(2.8rem,7vw,5rem);font-weight:800;letter-spacing:-.03em;line-height:1;background:linear-gradient(135deg,var(--sci)0%,#fff 45%,var(--std)100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero p{margin-top:.8rem;color:var(--muted2);font-size:14px;font-family:var(--font-mono)}
+.cards-row{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;width:100%;max-width:780px}
+@media(max-width:620px){.cards-row{grid-template-columns:1fr}}
+.pick-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:2rem 1.75rem 1.75rem;cursor:pointer;position:relative;overflow:hidden;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;text-align:left;outline:none;width:100%}
+.pick-card::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:20px 20px 0 0}
+.pick-card.sci-card::after{background:linear-gradient(90deg,transparent,var(--sci),transparent)}
+.pick-card.std-card::after{background:linear-gradient(90deg,transparent,var(--std),transparent)}
+.pick-card:hover{transform:translateY(-6px)}
+.sci-card:hover{border-color:#1a3530;box-shadow:0 24px 60px rgba(0,212,168,.12)}
+.std-card:hover{border-color:#301e14;box-shadow:0 24px 60px rgba(255,107,53,.12)}
+.pick-card:active{transform:translateY(-2px)}
+.pc-icon{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:1.25rem;font-family:var(--font-mono)}
+.sci-card .pc-icon{background:var(--sci-glow);color:var(--sci)}
+.std-card .pc-icon{background:var(--std-glow);color:var(--std)}
+.pc-title{font-size:20px;font-weight:700;margin-bottom:.4rem}
+.sci-card .pc-title{color:var(--sci)}
+.std-card .pc-title{color:var(--std)}
+.pc-desc{font-size:12px;color:var(--muted2);font-family:var(--font-mono);line-height:1.6;margin-bottom:1.5rem}
+.pc-features{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.75rem}
+.pc-tag{font-size:10px;font-family:var(--font-mono);letter-spacing:.04em;padding:3px 10px;border-radius:20px;border:1px solid}
+.sci-card .pc-tag{border-color:var(--sci2);color:var(--sci);background:var(--sci-glow)}
+.std-card .pc-tag{border-color:var(--std2);color:var(--std);background:var(--std-glow)}
+.pc-btn{display:flex;align-items:center;gap:8px;font-family:var(--font-mono);font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);transition:color .15s}
+.pick-card:hover .pc-btn{color:var(--text)}
+.pc-arrow{width:28px;height:28px;border-radius:50%;border:1px solid var(--border2);display:flex;align-items:center;justify-content:center;font-size:13px;transition:transform .15s,background .15s,border-color .15s}
+.pick-card:hover .pc-arrow{transform:translateX(4px)}
+.sci-card:hover .pc-arrow{background:var(--sci-glow);border-color:var(--sci2);color:var(--sci)}
+.std-card:hover .pc-arrow{background:var(--std-glow);border-color:var(--std2);color:var(--std)}
+footer{text-align:center;margin-top:2.5rem;color:var(--muted);font-size:11px;font-family:var(--font-mono);letter-spacing:.08em}
+
+/* OVERLAY */
+#overlay{position:fixed;inset:0;z-index:100;background:rgba(4,4,10,.88);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .3s ease}
+#overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--card);border:1px solid var(--border2);border-radius:24px;width:100%;max-width:520px;position:relative;transform:translateY(30px) scale(.97);transition:transform .3s cubic-bezier(.16,1,.3,1);max-height:92vh;overflow-y:auto;overflow-x:hidden}
+#overlay.open .modal{transform:translateY(0) scale(1)}
+.modal::-webkit-scrollbar{width:4px}
+.modal::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+.modal-top-bar{display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.25rem .9rem;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--card);z-index:2;overflow:hidden}
+.modal-top-bar::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.modal.sci .modal-top-bar::before{background:linear-gradient(90deg,transparent,var(--sci),transparent)}
+.modal.std .modal-top-bar::before{background:linear-gradient(90deg,transparent,var(--std),transparent)}
+.modal-title-row{display:flex;align-items:center;gap:10px}
+.modal-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:15px;font-family:var(--font-mono)}
+.modal.sci .modal-icon{background:var(--sci-glow);color:var(--sci)}
+.modal.std .modal-icon{background:var(--std-glow);color:var(--std)}
+.modal-label{font-size:15px;font-weight:700}
+.modal-sub{font-size:10px;color:var(--muted2);font-family:var(--font-mono);margin-top:1px}
+.close-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--border2);background:var(--surface);color:var(--muted2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s;flex-shrink:0}
+.close-btn:hover{background:var(--border2);color:var(--text)}
+.modal-body{padding:1.25rem}
+
+/* DISPLAY */
+.display{background:#05050d;border:1px solid var(--border);border-radius:12px;padding:1rem 1.1rem .85rem;margin-bottom:1rem;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+.display .expr{font-family:var(--font-mono);font-size:12px;color:var(--muted);min-height:16px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.display .val{font-family:var(--font-mono);font-size:34px;font-weight:300;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:color .15s}
+.modal.sci .display .val{color:var(--sci)}
+.modal.std .display .val{color:var(--std)}
+.display .val.err{color:#ff5555 !important;font-size:18px}
+.display .val.sm{font-size:22px}
+.display .val.xs{font-size:16px}
+
+/* BUTTONS */
+.btns{display:grid;gap:8px}
+.sci-btns{grid-template-columns:repeat(5,1fr)}
+.std-btns{grid-template-columns:repeat(4,1fr)}
+@media(max-width:400px){.sci-btns{grid-template-columns:repeat(4,1fr)}}
+.btn{height:52px;border-radius:var(--r-sm);font-family:var(--font-mono);font-size:13px;font-weight:400;cursor:pointer;outline:none;transition:transform .07s ease,background .1s,border-color .1s}
+.btn:active{transform:scale(.91)}
+/* sci */
+.modal.sci .btn-num{background:#0d0d1e;border:1px solid #1c1c30;color:#d0d0e8}
+.modal.sci .btn-num:hover{background:#131328}
+.modal.sci .btn-fn{background:#09191600;border:1px solid #163028;color:var(--sci);font-size:11px;background:#0a1816}
+.modal.sci .btn-fn:hover{background:#0f2420}
+.modal.sci .btn-op{background:#0d1e1a;border:1px solid #18352e;color:#80f0d8;font-size:16px}
+.modal.sci .btn-op:hover{background:#122820}
+.modal.sci .btn-eq{background:var(--sci);color:#001a14;border:1px solid var(--sci2);font-size:20px;font-weight:600}
+.modal.sci .btn-eq:hover{background:#00efbc}
+.modal.sci .btn-clear{background:#180c0c;border:1px solid #2e1818;color:#ff7070;font-size:12px}
+.modal.sci .btn-clear:hover{background:#201010}
+/* std */
+.modal.std .btn-num{background:#100d08;border:1px solid #1e1a12;color:#e0d8d0}
+.modal.std .btn-num:hover{background:#161210}
+.modal.std .btn-fn{background:#1c1008;border:1px solid #2e1c10;color:#ffb090;font-size:14px}
+.modal.std .btn-fn:hover{background:#221408}
+.modal.std .btn-op{background:#1a0e06;border:1px solid #2c1a0a;color:var(--std);font-size:18px}
+.modal.std .btn-op:hover{background:#201208}
+.modal.std .btn-eq{background:var(--std);color:#1a0800;border:1px solid var(--std2);font-size:20px;font-weight:600;box-shadow:0 4px 20px rgba(255,107,53,.3)}
+.modal.std .btn-eq:hover{background:#ff7e4a}
+.modal.std .btn-clear{background:#180808;border:1px solid #2c1212;color:#ff6060;font-size:13px}
+.modal.std .btn-clear:hover{background:#200c0c}
+.btn-zero{grid-column:span 2;text-align:left;padding-left:18px;font-size:15px}
+/* toggle / mem */
+.toggle-row{display:flex;gap:6px;justify-content:flex-end;margin-bottom:10px}
+.toggle-btn{padding:3px 14px;border-radius:20px;border:1px solid var(--border2);background:transparent;color:var(--muted);font-family:var(--font-mono);font-size:10px;cursor:pointer;transition:all .15s}
+.toggle-btn.active{background:var(--sci-glow);color:var(--sci);border-color:var(--sci2)}
+.mem-row{display:flex;gap:6px;margin-bottom:10px}
+.mem-btn{flex:1;height:28px;border-radius:7px;border:1px solid var(--border);background:var(--surface);color:var(--muted2);font-family:var(--font-mono);font-size:10px;cursor:pointer;transition:background .1s,color .1s}
+.mem-btn:hover{background:#1c1008;color:#ffb090;border-color:#2e1c10}
+</style>
+</head>
+<body>
+
+<!-- LANDING PAGE -->
+<div id="landing">
+  <div class="hero">
+    <div class="hero-badge">Web Application</div>
+    <h1>Calculator Suite</h1>
+    <p>select a calculator below to get started</p>
+  </div>
+
+  <div class="cards-row">
+    <button class="pick-card sci-card" onclick="openCalc('sci')">
+      <div class="pc-icon">∫</div>
+      <div class="pc-title">Scientific</div>
+      <p class="pc-desc">Advanced mathematics — trigonometry, logarithms, powers, constants and more.</p>
+      <div class="pc-features">
+        <span class="pc-tag">sin/cos/tan</span>
+        <span class="pc-tag">log &amp; ln</span>
+        <span class="pc-tag">√ ∛ xⁿ</span>
+        <span class="pc-tag">π &amp; e</span>
+        <span class="pc-tag">RAD/DEG</span>
+        <span class="pc-tag">n!</span>
+      </div>
+      <div class="pc-btn"><span>Open Calculator</span><div class="pc-arrow">→</div></div>
+    </button>
+
+    <button class="pick-card std-card" onclick="openCalc('std')">
+      <div class="pc-icon">±</div>
+      <div class="pc-title">Standard</div>
+      <p class="pc-desc">Clean everyday arithmetic with memory, percentage and full keyboard support.</p>
+      <div class="pc-features">
+        <span class="pc-tag">+ − × ÷</span>
+        <span class="pc-tag">Memory</span>
+        <span class="pc-tag">Percentage</span>
+        <span class="pc-tag">Keyboard</span>
+      </div>
+      <div class="pc-btn"><span>Open Calculator</span><div class="pc-arrow">→</div></div>
+    </button>
+  </div>
+
+  <footer>click a card to open &middot; press Escape to return</footer>
+</div>
+
+<!-- MODAL -->
+<div id="overlay" onclick="overlayClick(event)">
+  <div class="modal" id="modal">
+    <div class="modal-top-bar">
+      <div class="modal-title-row">
+        <div class="modal-icon" id="m-icon">∫</div>
+        <div>
+          <div class="modal-label" id="m-label">Scientific</div>
+          <div class="modal-sub" id="m-sub">trig · log · powers</div>
+        </div>
+      </div>
+      <button class="close-btn" onclick="closeCalc()">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="display">
+        <div class="expr" id="m-expr"></div>
+        <div class="val" id="m-val">0</div>
+      </div>
+
+      <!-- SCIENTIFIC PANEL -->
+      <div id="sci-panel">
+        <div class="toggle-row">
+          <button class="toggle-btn" id="btn-rad" onclick="setAngle('rad')">RAD</button>
+          <button class="toggle-btn active" id="btn-deg" onclick="setAngle('deg')">DEG</button>
+        </div>
+        <div class="btns sci-btns">
+          <button class="btn btn-fn" onclick="sciOp('sin')">sin</button>
+          <button class="btn btn-fn" onclick="sciOp('cos')">cos</button>
+          <button class="btn btn-fn" onclick="sciOp('tan')">tan</button>
+          <button class="btn btn-fn" onclick="sciOp('log')">log</button>
+          <button class="btn btn-fn" onclick="sciOp('ln')">ln</button>
+
+          <button class="btn btn-fn" onclick="sciOp('asin')">sin⁻¹</button>
+          <button class="btn btn-fn" onclick="sciOp('acos')">cos⁻¹</button>
+          <button class="btn btn-fn" onclick="sciOp('atan')">tan⁻¹</button>
+          <button class="btn btn-fn" onclick="sciOp('sqrt')">√x</button>
+          <button class="btn btn-fn" onclick="sciOp('cbrt')">∛x</button>
+
+          <button class="btn btn-fn" onclick="sciOp('x2')">x²</button>
+          <button class="btn btn-fn" onclick="sciOp('x3')">x³</button>
+          <button class="btn btn-fn" onclick="sciSetOp('^')">xⁿ</button>
+          <button class="btn btn-fn" onclick="sciConst('pi')">π</button>
+          <button class="btn btn-fn" onclick="sciConst('e')">e</button>
+
+          <button class="btn btn-clear" onclick="sciClear()">AC</button>
+          <button class="btn btn-fn" onclick="sciToggleSign()">±</button>
+          <button class="btn btn-fn" onclick="sciPercent()">%</button>
+          <button class="btn btn-fn" onclick="sciOp('1/x')">1/x</button>
+          <button class="btn btn-op" onclick="sciSetOp('/')">÷</button>
+
+          <button class="btn btn-num" onclick="sciDigit('7')">7</button>
+          <button class="btn btn-num" onclick="sciDigit('8')">8</button>
+          <button class="btn btn-num" onclick="sciDigit('9')">9</button>
+          <button class="btn btn-fn" onclick="sciOp('abs')">|x|</button>
+          <button class="btn btn-op" onclick="sciSetOp('*')">×</button>
+
+          <button class="btn btn-num" onclick="sciDigit('4')">4</button>
+          <button class="btn btn-num" onclick="sciDigit('5')">5</button>
+          <button class="btn btn-num" onclick="sciDigit('6')">6</button>
+          <button class="btn btn-fn" onclick="sciOp('fact')">n!</button>
+          <button class="btn btn-op" onclick="sciSetOp('-')">−</button>
+
+          <button class="btn btn-num" onclick="sciDigit('1')">1</button>
+          <button class="btn btn-num" onclick="sciDigit('2')">2</button>
+          <button class="btn btn-num" onclick="sciDigit('3')">3</button>
+          <button class="btn btn-fn" onclick="sciBksp()">⌫</button>
+          <button class="btn btn-op" onclick="sciSetOp('+')">+</button>
+
+          <button class="btn btn-num btn-zero" onclick="sciDigit('0')">0</button>
+          <button class="btn btn-num" onclick="sciDot()">.</button>
+          <button class="btn btn-eq" onclick="sciCalc()">=</button>
+        </div>
+      </div>
+
+      <!-- STANDARD PANEL -->
+      <div id="std-panel" style="display:none">
+        <div class="mem-row">
+          <button class="mem-btn" onclick="stdMem('MC')">MC</button>
+          <button class="mem-btn" onclick="stdMem('MR')">MR</button>
+          <button class="mem-btn" onclick="stdMem('MS')">MS</button>
+          <button class="mem-btn" onclick="stdMem('M+')">M+</button>
+          <button class="mem-btn" onclick="stdMem('M-')">M−</button>
+        </div>
+        <div class="btns std-btns">
+          <button class="btn btn-clear" onclick="stdClear()">AC</button>
+          <button class="btn btn-fn" onclick="stdToggleSign()">±</button>
+          <button class="btn btn-fn" onclick="stdPercent()">%</button>
+          <button class="btn btn-op" onclick="stdSetOp('/')">÷</button>
+
+          <button class="btn btn-num" onclick="stdDigit('7')">7</button>
+          <button class="btn btn-num" onclick="stdDigit('8')">8</button>
+          <button class="btn btn-num" onclick="stdDigit('9')">9</button>
+          <button class="btn btn-op" onclick="stdSetOp('*')">×</button>
+
+          <button class="btn btn-num" onclick="stdDigit('4')">4</button>
+          <button class="btn btn-num" onclick="stdDigit('5')">5</button>
+          <button class="btn btn-num" onclick="stdDigit('6')">6</button>
+          <button class="btn btn-op" onclick="stdSetOp('-')">−</button>
+
+          <button class="btn btn-num" onclick="stdDigit('1')">1</button>
+          <button class="btn btn-num" onclick="stdDigit('2')">2</button>
+          <button class="btn btn-num" onclick="stdDigit('3')">3</button>
+          <button class="btn btn-op" onclick="stdSetOp('+')">+</button>
+
+          <button class="btn btn-num btn-zero" onclick="stdDigit('0')">0</button>
+          <button class="btn btn-num" onclick="stdDot()">.</button>
+          <button class="btn btn-eq" onclick="stdCalc()">=</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── MODAL CONTROL ── */
+let activeType = null;
+
+function openCalc(type) {
+  activeType = type;
+  const modal = document.getElementById('modal');
+  document.getElementById('sci-panel').style.display = type==='sci' ? '' : 'none';
+  document.getElementById('std-panel').style.display = type==='std' ? '' : 'none';
+  modal.className = 'modal ' + type;
+  if (type === 'sci') {
+    document.getElementById('m-icon').textContent = '∫';
+    document.getElementById('m-label').textContent = 'Scientific Calculator';
+    document.getElementById('m-sub').textContent = 'trig · log · powers · constants';
+    sciReset();
+  } else {
+    document.getElementById('m-icon').textContent = '±';
+    document.getElementById('m-label').textContent = 'Standard Calculator';
+    document.getElementById('m-sub').textContent = 'arithmetic · memory · keyboard';
+    stdReset();
+  }
+  document.getElementById('overlay').classList.add('open');
+}
+
+function closeCalc() {
+  document.getElementById('overlay').classList.remove('open');
+  activeType = null;
+}
+
+function overlayClick(e) {
+  if (e.target === document.getElementById('overlay')) closeCalc();
+}
+
+/* ── DISPLAY ── */
+function updateDisplay(v) {
+  const el = document.getElementById('m-val');
+  el.textContent = v;
+  const isErr = ['Error','Undefined','Infinity','-Infinity'].includes(v);
+  const l = String(v).length;
+  el.className = 'val' + (isErr?' err': l>15?' xs': l>10?' sm':'');
+}
+function setExpr(t){ document.getElementById('m-expr').textContent = t; }
+
+/* ── SCIENTIFIC ── */
+// S.pendingFn: set when user presses a fn button WHILE waiting for a number
+// e.g. press ÷, press √x → pendingFn='sqrt', display shows "1 ÷ √("
+// When user types 3 then =, it computes sqrt(3) first, then 1÷result
+let S = { cur:'0', prev:null, op:null, waiting:false, done:false,
+          angleMode:'deg', lastOp:null, lastB:null, pendingFn:null };
+
+const SYM = {'+':'+', '-':'−', '*':'×', '/':'÷', '^':'^'};
+const FN_LABEL = {
+  sin:'sin', cos:'cos', tan:'tan', asin:'sin⁻¹', acos:'cos⁻¹', atan:'tan⁻¹',
+  log:'log', ln:'ln', sqrt:'√', cbrt:'∛', x2:'sqr', x3:'cube',
+  '1/x':'1/x', abs:'|x|', fact:'n!'
+};
+
+function sciReset(){
+  S={cur:'0',prev:null,op:null,waiting:false,done:false,
+     angleMode:S.angleMode,lastOp:null,lastB:null,pendingFn:null};
+  updateDisplay('0');setExpr('');
+}
+
+function sciIsError(){ return ['Error','Undefined','Infinity','-Infinity'].includes(S.cur); }
+
+// Build the running expression string shown above the display
+function sciExprStr(){
+  const sym = SYM[S.op]||S.op||'';
+  const prevPart = S.prev!==null ? fmt(parseFloat(S.prev)) : '';
+  const fnPart = S.pendingFn ? (FN_LABEL[S.pendingFn]||S.pendingFn)+'(' : '';
+  if(prevPart && sym) return prevPart+' '+sym+' '+fnPart;
+  if(fnPart) return fnPart;
+  return '';
+}
+
+function sciDigit(d){
+  if(sciIsError()){
+    S={cur:d,prev:null,op:null,waiting:false,done:false,
+       angleMode:S.angleMode,lastOp:null,lastB:null,pendingFn:null};
+    updateDisplay(d);setExpr('');return;
+  }
+  if(S.done){
+    S.cur=d;S.done=false;S.waiting=false;S.pendingFn=null;setExpr('');
+  } else if(S.waiting){
+    // first digit after operator or prefix fn — replace cur and start fresh
+    S.cur=d;S.waiting=false;
+    // do NOT clear pendingFn here — keep it active for subsequent digits
+  } else {
+    S.cur=S.cur==='0'?d:S.cur+d;
+  }
+  updateDisplay(S.cur);
+  setExpr(sciExprStr());
+}
+
+function sciDot(){
+  if(sciIsError()){S.cur='0.';updateDisplay(S.cur);return;}
+  if(S.done||S.waiting||S.pendingFn){
+    S.cur='0.';S.done=false;S.waiting=false;
+    updateDisplay(S.cur);setExpr(sciExprStr());return;
+  }
+  if(!S.cur.includes('.')){S.cur+='.';updateDisplay(S.cur);}
+}
+
+function sciBksp(){
+  if(sciIsError()||S.done){
+    // if there's a pending fn, cancel it
+    if(S.pendingFn){S.pendingFn=null;setExpr(sciExprStr());return;}
+    S.cur='0';updateDisplay('0');S.done=false;return;
+  }
+  if(S.pendingFn){S.pendingFn=null;setExpr(sciExprStr());return;}
+  S.cur=S.cur.length>1?S.cur.slice(0,-1):'0';
+  updateDisplay(S.cur);
+}
+
+function sciSetOp(op){
+  if(sciIsError())return;
+  // if there's already an op and user typed a number, evaluate first
+  if(S.op&&!S.waiting&&!S.pendingFn){
+    const r=sciCompute(parseFloat(S.prev),parseFloat(S.cur),S.op);
+    if(!numOk(r)){updateDisplay('Error');setExpr('');S.cur='Error';S.op=null;S.prev=null;S.done=true;return;}
+    S.prev=String(r);S.cur=fmt(r);updateDisplay(S.cur);
+  } else {
+    S.prev=S.cur;
+  }
+  S.op=op;S.waiting=true;S.done=false;S.pendingFn=null;
+  setExpr(fmt(parseFloat(S.prev))+' '+(SYM[op]||op));
+}
+
+// Apply fn to a numeric value — returns {result, label} or throws domErr string
+function applyFn(fn, v){
+  const toRad=S.angleMode==='deg'?x=>x*Math.PI/180:x=>x;
+  const fromRad=S.angleMode==='deg'?x=>x*180/Math.PI:x=>x;
+  switch(fn){
+    case 'sin':  return {r:Math.sin(toRad(v)),  lbl:'sin'};
+    case 'cos':  return {r:Math.cos(toRad(v)),  lbl:'cos'};
+    case 'tan':
+      if(S.angleMode==='deg'&&Math.abs(v%180)===90) throw 'undefined';
+      const rt=Math.tan(toRad(v));
+      if(Math.abs(rt)>1e14) throw 'undefined';
+      return {r:rt, lbl:'tan'};
+    case 'asin':
+      if(v<-1||v>1) throw 'domain: need −1 ≤ x ≤ 1';
+      return {r:fromRad(Math.asin(v)), lbl:'sin⁻¹'};
+    case 'acos':
+      if(v<-1||v>1) throw 'domain: need −1 ≤ x ≤ 1';
+      return {r:fromRad(Math.acos(v)), lbl:'cos⁻¹'};
+    case 'atan': return {r:fromRad(Math.atan(v)), lbl:'tan⁻¹'};
+    case 'log':
+      if(v<=0) throw 'domain: need x > 0';
+      return {r:Math.log10(v), lbl:'log'};
+    case 'ln':
+      if(v<=0) throw 'domain: need x > 0';
+      return {r:Math.log(v), lbl:'ln'};
+    case 'sqrt':
+      if(v<0) throw 'domain: need x ≥ 0';
+      return {r:Math.sqrt(v), lbl:'√'};
+    case 'cbrt': return {r:Math.cbrt(v), lbl:'∛'};
+    case 'x2':   return {r:v*v,   lbl:'sqr'};
+    case 'x3':   return {r:v*v*v, lbl:'cube'};
+    case '1/x':
+      if(v===0) throw 'division by zero';
+      return {r:1/v, lbl:'1/x'};
+    case 'abs':  return {r:Math.abs(v), lbl:'|x|'};
+    case 'fact':
+      if(v<0||!Number.isInteger(v)) throw 'need non-negative integer';
+      if(v>170) return {r:Infinity, lbl:'n!'};
+      return {r:factorial(v), lbl:'n!'};
+    default: throw 'unknown function';
+  }
+}
+
+function sciOp(fn){
+  if(sciIsError())return;
+
+  // PREFIX MODE: if we're waiting for the second operand,
+  // store fn as pending — apply it to whatever number the user types next
+  if(S.waiting || (S.op && S.waiting)){
+    S.pendingFn=fn;
+    setExpr(sciExprStr());
+    return;
+  }
+
+  // NORMAL MODE: apply fn to current display value immediately
+  const v=parseFloat(S.cur);
+  if(isNaN(v)){updateDisplay('Error');return;}
+  try {
+    const {r,lbl}=applyFn(fn,v);
+    if(!numOk(r)&&r!==Infinity){
+      updateDisplay('Error');setExpr(lbl+'('+fmt(v)+') =');S.cur='Error';S.done=true;return;
+    }
+    const disp=r===Infinity?'Infinity':fmt(r);
+    setExpr(lbl+'('+fmt(v)+') =');
+    S.cur=disp;S.done=true;S.waiting=false;S.pendingFn=null;
+    updateDisplay(S.cur);
+  } catch(err){
+    updateDisplay('Error');
+    setExpr((FN_LABEL[fn]||fn)+'('+fmt(v)+') — '+err);
+    S.cur='Error';S.done=true;
+  }
+}
+
+function factorial(n){if(n<=1)return 1;let r=1;for(let i=2;i<=n;i++)r*=i;return r;}
+
+function sciConst(c){
+  const v=c==='pi'?Math.PI:Math.E;
+  if(S.waiting||S.pendingFn){
+    // treat constant as the typed number, then immediately apply pendingFn if any
+    S.cur=fmt(v);S.waiting=false;
+    if(S.pendingFn){
+      const fn=S.pendingFn; S.pendingFn=null;
+      // apply fn to constant, then set cur to result for chaining
+      try{
+        const {r,lbl}=applyFn(fn,v);
+        const disp=!numOk(r)?'Error':fmt(r);
+        setExpr((S.prev?fmt(parseFloat(S.prev))+' '+(SYM[S.op]||S.op)+' ':'')+lbl+'('+fmt(v)+')');
+        S.cur=disp;
+      }catch(e){updateDisplay('Error');setExpr((FN_LABEL[fn]||fn)+'('+fmt(v)+') — '+e);S.cur='Error';S.done=true;return;}
+    }
+    updateDisplay(S.cur);setExpr(sciExprStr());
+  } else {
+    S.cur=fmt(v);S.done=false;
+    updateDisplay(S.cur);
+  }
+}
+
+function sciCalc(){
+  // If there's a pending prefix fn, apply it to cur first
+  if(S.pendingFn && S.op && S.prev!==null){
+    const v=parseFloat(S.cur);
+    if(isNaN(v)){updateDisplay('Error');return;}
+    try{
+      const {r,lbl}=applyFn(S.pendingFn,v);
+      if(!numOk(r)){updateDisplay('Error');S.cur='Error';S.done=true;return;}
+      const bVal=r;
+      const sym=SYM[S.op]||S.op;
+      const full=fmt(parseFloat(S.prev))+' '+sym+' '+lbl+'('+fmt(v)+')';
+      if(S.op==='/'&&bVal===0){updateDisplay('Error');setExpr(full+' — div by zero');S.cur='Error';S.op=null;S.prev=null;S.done=true;S.pendingFn=null;return;}
+      const result=sciCompute(parseFloat(S.prev),bVal,S.op);
+      if(!numOk(result)){updateDisplay('Error');setExpr(full+' =');S.cur='Error';S.op=null;S.prev=null;S.done=true;S.pendingFn=null;return;}
+      setExpr(full+' =');
+      S.lastOp=S.op;S.lastB=bVal;
+      S.cur=fmt(result);S.op=null;S.prev=null;S.waiting=false;S.done=true;S.pendingFn=null;
+      updateDisplay(S.cur);
+    } catch(e){
+      updateDisplay('Error');S.cur='Error';S.done=true;S.pendingFn=null;
+    }
+    return;
+  }
+
+  // Repeat = with last operand
+  if(!S.op && S.done && S.lastOp!==null){
+    const a=parseFloat(S.cur), b=S.lastB;
+    if(S.lastOp==='/'&&b===0){updateDisplay('Error');setExpr('Div by zero');S.cur='Error';S.done=true;return;}
+    const r=sciCompute(a,b,S.lastOp);
+    setExpr(fmt(a)+' '+(SYM[S.lastOp]||S.lastOp)+' '+fmt(b)+' =');
+    if(!numOk(r)){updateDisplay('Error');S.cur='Error';S.done=true;return;}
+    S.cur=fmt(r);S.done=true;updateDisplay(S.cur);return;
+  }
+
+  if(!S.op||S.prev===null)return;
+  if(sciIsError())return;
+  const bVal=parseFloat(S.cur);
+  if(S.op==='/'&&bVal===0){
+    updateDisplay('Error');setExpr('Division by zero');
+    S.cur='Error';S.op=null;S.prev=null;S.done=true;return;
+  }
+  const full=fmt(parseFloat(S.prev))+' '+(SYM[S.op]||S.op)+' '+fmt(bVal);
+  const r=sciCompute(parseFloat(S.prev),bVal,S.op);
+  if(!numOk(r)){updateDisplay('Error');setExpr(full+' =');S.cur='Error';S.op=null;S.prev=null;S.done=true;return;}
+  setExpr(full+' =');
+  S.lastOp=S.op;S.lastB=bVal;
+  S.cur=fmt(r);S.op=null;S.prev=null;S.waiting=false;S.done=true;
+  updateDisplay(S.cur);
+}
+
+function sciClear(){
+  S={cur:'0',prev:null,op:null,waiting:false,done:false,
+     angleMode:S.angleMode,lastOp:null,lastB:null,pendingFn:null};
+  updateDisplay('0');setExpr('');
+}
+function sciToggleSign(){
+  if(sciIsError()||S.cur==='0')return;
+  S.cur=S.cur.startsWith('-')?S.cur.slice(1):'-'+S.cur;
+  updateDisplay(S.cur);
+}
+function sciPercent(){
+  if(sciIsError())return;
+  S.cur=fmt(parseFloat(S.cur)/100);updateDisplay(S.cur);
+}
+function setAngle(m){
+  S.angleMode=m;
+  document.getElementById('btn-rad').className='toggle-btn'+(m==='rad'?' active':'');
+  document.getElementById('btn-deg').className='toggle-btn'+(m==='deg'?' active':'');
+}
+function sciCompute(a,b,op){
+  if(op==='+')return a+b;if(op==='-')return a-b;if(op==='*')return a*b;
+  if(op==='/')return b===0?NaN:a/b;if(op==='^')return Math.pow(a,b);return b;
+}
+
+/* ── STANDARD ── */
+let T = { cur:'0', prev:null, op:null, waiting:false, done:false, mem:0, lastOp:null, lastB:null };
+
+function stdReset(){T={cur:'0',prev:null,op:null,waiting:false,done:false,mem:T.mem,lastOp:null,lastB:null};updateDisplay('0');setExpr('');}
+
+function stdDigit(d){
+  if(T.done){T.cur=d;T.done=false;T.waiting=false;setExpr('');}
+  else if(T.waiting){T.cur=d;T.waiting=false;}
+  else T.cur=T.cur==='0'?d:T.cur+d;
+  updateDisplay(T.cur);
+}
+
+function stdDot(){
+  if(T.done||T.waiting){T.cur='0.';T.done=false;T.waiting=false;updateDisplay(T.cur);return;}
+  if(!T.cur.includes('.')){T.cur+='.';updateDisplay(T.cur);}
+}
+
+function stdSetOp(op){
+  const sym={'+':'+','-':'−','*':'×','/':'÷'};
+  if(T.done)T.done=false;
+  if(T.op&&!T.waiting){
+    const r=stdCompute(parseFloat(T.prev),parseFloat(T.cur),T.op);
+    T.prev=String(r);T.cur=fmtS(r);updateDisplay(T.cur);
+  } else { T.prev=T.cur; }
+  T.op=op;T.waiting=true;
+  setExpr(fmtS(parseFloat(T.prev))+' '+sym[op]);
+}
+
+function stdCalc(){
+  // repeat = with last operand
+  if(!T.op && T.done && T.lastOp!==null){
+    const a=parseFloat(T.cur),b=T.lastB;
+    if(T.lastOp==='/'&&b===0){updateDisplay('Error');setExpr('Cannot divide by zero');T.cur='Error';T.done=true;return;}
+    const r=stdCompute(a,b,T.lastOp);
+    const sym={'+':'+','-':'−','*':'×','/':'÷'};
+    setExpr(fmtS(a)+' '+sym[T.lastOp]+' '+fmtS(b)+' =');
+    T.cur=fmtS(r);T.done=true;updateDisplay(T.cur);return;
+  }
+  if(!T.op||T.prev===null)return;
+  const sym={'+':'+','-':'−','*':'×','/':'÷'};
+  const bVal=parseFloat(T.cur);
+  if(T.op==='/'&&bVal===0){
+    updateDisplay('Error');setExpr('Cannot divide by zero');
+    T.cur='Error';T.op=null;T.prev=null;T.done=true;return;
+  }
+  const full=fmtS(parseFloat(T.prev))+' '+sym[T.op]+' '+fmtS(bVal);
+  const r=stdCompute(parseFloat(T.prev),bVal,T.op);
+  setExpr(full+' =');
+  T.lastOp=T.op; T.lastB=bVal;
+  T.cur=fmtS(r);T.op=null;T.prev=null;T.waiting=false;T.done=true;
+  updateDisplay(T.cur);
+}
+
+function stdClear(){T={cur:'0',prev:null,op:null,waiting:false,done:false,mem:T.mem,lastOp:null,lastB:null};updateDisplay('0');setExpr('');}
+function stdToggleSign(){if(T.cur==='0'||T.cur==='Error')return;T.cur=T.cur.startsWith('-')?T.cur.slice(1):'-'+T.cur;updateDisplay(T.cur);}
+function stdPercent(){if(T.cur==='Error')return;T.cur=fmtS(parseFloat(T.cur)/100);updateDisplay(T.cur);}
+function stdMem(op){
+  const v=parseFloat(T.cur)||0;
+  if(op==='MC')T.mem=0;
+  else if(op==='MR'){T.cur=fmtS(T.mem);updateDisplay(T.cur);}
+  else if(op==='MS')T.mem=v;
+  else if(op==='M+')T.mem+=v;
+  else if(op==='M-')T.mem-=v;
+}
+function stdCompute(a,b,op){if(op==='+')return a+b;if(op==='-')return a-b;if(op==='*')return a*b;if(op==='/')return b===0?NaN:a/b;return b;}
+
+/* ── HELPERS ── */
+function numOk(n){return typeof n==='number'&&!isNaN(n)&&isFinite(n);}
+function fmt(n){
+  if(typeof n==='string')return n;
+  if(isNaN(n))return 'Error';
+  if(!isFinite(n))return n>0?'Infinity':'-Infinity';
+  // absorb floating-point noise (e.g. sin(180°)=1.22e-16 → 0)
+  if(Math.abs(n)<1e-9)return '0';
+  // exact integers up to 15 digits
+  if(Number.isInteger(n)&&Math.abs(n)<1e15)return String(n);
+  // round to 10 significant digits
+  const p=parseFloat(n.toPrecision(10));
+  if(p===0)return '0';
+  const abs=Math.abs(p);
+  if(abs>=1e13||abs<1e-6)return p.toExponential(6).replace(/\.?0+(e)/,'$1');
+  return p.toFixed(10).replace(/\.?0+$/,'');
+}
+function fmtS(n){
+  if(isNaN(n))return'Error';
+  if(Math.abs(n)<1e-9&&n!==0)return'0';
+  if(Number.isInteger(n)&&Math.abs(n)<1e15)return String(n);
+  return parseFloat(n.toFixed(10)).toString().replace(/\.?0+$/,'') || '0';
+}
+
+/* ── KEYBOARD ── */
+document.addEventListener('keydown', e=>{
+  if(!activeType)return;
+  const sci=activeType==='sci';
+  if(e.key>='0'&&e.key<='9') sci?sciDigit(e.key):stdDigit(e.key);
+  else if(e.key==='.') sci?sciDot():stdDot();
+  else if(e.key==='+') sci?sciSetOp('+'):stdSetOp('+');
+  else if(e.key==='-') sci?sciSetOp('-'):stdSetOp('-');
+  else if(e.key==='*') sci?sciSetOp('*'):stdSetOp('*');
+  else if(e.key==='/'){e.preventDefault();sci?sciSetOp('/'):stdSetOp('/');}
+  else if(e.key==='^'&&sci) sciSetOp('^');
+  else if(e.key==='Enter'||e.key==='=') sci?sciCalc():stdCalc();
+  else if(e.key==='Escape') closeCalc();
+  else if(e.key==='Backspace'){
+    if(sci) sciBksp();
+    else{if(T.cur.length>1){T.cur=T.cur.slice(0,-1);updateDisplay(T.cur);}else{T.cur='0';updateDisplay('0');}}
+  }
+});
+</script>
+</body>
+</html>
